@@ -33,6 +33,7 @@ import org.keycloak.broker.provider.util.IdentityBrokerState;
 import org.keycloak.events.Details;
 import org.keycloak.events.EventBuilder;
 import org.keycloak.models.ClientModel;
+import org.keycloak.models.FederatedIdentityModel;
 import org.keycloak.models.IdentityProviderModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.UserModel;
@@ -120,6 +121,30 @@ class CleverCloudIdentityProviderTest {
             AccessTokenResponse token = (AccessTokenResponse) response.getEntity();
             assertEquals(STORED_TOKEN, token.getToken());
             assertEquals("clever-cloud", token.getOtherClaims().get(OAuth2Constants.ISSUED_TOKEN_TYPE));
+        }
+    }
+
+    @Test
+    void exchangesTheStoredToken() {
+        provider.getConfig().setStoreToken(true);
+        when(session.users().getFederatedIdentity(any(), any(), eq("clevercloud")))
+                .thenReturn(new FederatedIdentityModel("clevercloud", "user_1", "ada@example.com", STORED_TOKEN));
+
+        try (Response response = exchange("clever-cloud")) {
+            assertEquals(200, response.getStatus());
+            assertEquals(STORED_TOKEN, ((AccessTokenResponse) response.getEntity()).getToken());
+        }
+    }
+
+    /** Case of a user who has not logged in since "Store tokens" was enabled. */
+    @Test
+    void refusesToExchangeATokenThatIsNotStored() {
+        provider.getConfig().setStoreToken(true);
+        when(session.users().getFederatedIdentity(any(), any(), eq("clevercloud")))
+                .thenReturn(new FederatedIdentityModel("clevercloud", "user_1", "ada@example.com"));
+
+        try (Response response = exchange("clever-cloud")) {
+            assertEquals(400, response.getStatus());
         }
     }
 

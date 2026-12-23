@@ -35,6 +35,12 @@ Keep the `clean` goal: when only `revision` changes, Maven does not recompile th
 
 Copy the generated JAR from the `deployments/` directory to the `providers/` directory of Keycloak. Restart Keycloak.
 
+## Token exchange
+
+Enable **Store tokens** in the settings of the identity provider before exchanging a Keycloak token for a Clever Cloud token. If this option was never set, the exchange fails with a server error.
+
+The token of a user is stored when they log in with Clever Cloud: users who logged in before the option was enabled must log in again.
+
 ## Tests
 
 ```bash
